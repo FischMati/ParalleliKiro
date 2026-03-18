@@ -1,0 +1,59 @@
+# =============================================================================
+# PLIK Service — systemd Unit File
+# =============================================================================
+#
+# Install to: /etc/systemd/system/plik-service.service
+#
+# Then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable plik-service
+#   sudo systemctl start plik-service
+#
+# Requirements satisfied:
+#   1.3 — PLIK_Service starts automatically via systemd (enabled on boot)
+#   1.5 — systemd restarts the service within 10 seconds on crash
+#         (Restart=on-failure, RestartSec=10)
+# =============================================================================
+
+[Unit]
+Description=PLIK Service — ParalleliKiro Team Service
+Documentation=https://github.com/joshuakatt/ParalleliKiro
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=plik
+Group=plik
+WorkingDirectory=/opt/plik
+
+# Start the PLIK service with the config file path as argument
+ExecStart=/usr/bin/python3 -m server.main /etc/plik-service/config.env
+
+# Restart policy (Requirement 1.5):
+# Restart on failure within 10 seconds
+Restart=on-failure
+RestartSec=10
+
+# Environment
+Environment=PYTHONUNBUFFERED=1
+Environment=HOME=/opt/plik
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/plik /opt/plik /var/plik/queue /var/plik/completed /var/plik/jobs /var/plik/logs
+PrivateTmp=true
+
+# Resource limits
+LimitNOFILE=65536
+TimeoutStopSec=30
+
+# Logging — output goes to journald
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=plik-service
+
+[Install]
+WantedBy=multi-user.target
